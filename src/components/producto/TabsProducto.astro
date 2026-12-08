@@ -1,0 +1,342 @@
+---
+// src/components/producto/TabsProducto.astro
+interface Props {
+  descripcionDetallada: string;
+  formatoNombre?: string;
+  videoReferencia?: string | null;
+  importanteAntesComprar?: string | null;
+}
+
+const {
+  descripcionDetallada,
+  formatoNombre = 'DIGITAL',
+  videoReferencia,
+  importanteAntesComprar,
+} = Astro.props;
+
+const textoImportante =
+  importanteAntesComprar?.trim() ||
+  'Dispondrás de 30 días desde la confirmación del pago para descargar tus archivos. Descárgalos cuanto antes y guárdalos en un lugar seguro.';
+
+const formatosLista = formatoNombre
+  .split(/[\/,]/)
+  .map((f) => f.trim())
+  .filter(Boolean);
+---
+
+<section class="mt-12 font-['Quicksand']">
+  <div class="bg-white rounded-3xl border border-pink-100/80 shadow-[0_8px_30px_rgba(230,32,107,0.05)] overflow-hidden">
+    <!-- Cabecera de Tabs (estilo píldora interactiva) -->
+    <div class="p-3 sm:p-4 bg-gradient-to-r from-pink-50/70 via-white to-pink-50/50 border-b border-pink-100/80">
+      <div
+        role="tablist"
+        aria-label="Detalles del producto"
+        class="grid grid-cols-3 gap-2 p-1.5 bg-pink-50/80 rounded-2xl border border-pink-100/70"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-tab="descripcion"
+          class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold text-[#e6206b] bg-white shadow-sm transition-all duration-200 cursor-pointer"
+        >
+          <svg
+            class="w-4 h-4 shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+            />
+          </svg>
+          <span>Descripción</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="archivos"
+          class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:text-[#2d2a4a] transition-all duration-200 cursor-pointer"
+        >
+          <svg
+            class="w-4 h-4 shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"
+            />
+          </svg>
+          <span>Archivos</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-tab="ayuda"
+          class="tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-gray-500 hover:text-[#2d2a4a] transition-all duration-200 cursor-pointer"
+        >
+          <svg
+            class="w-4 h-4 shrink-0"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"
+            />
+          </svg>
+          <span>Ayuda</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenido de los paneles -->
+    <div class="p-5 sm:p-8 space-y-7">
+      <!-- PANEL 1: DESCRIPCIÓN -->
+      <div id="panel-descripcion" class="tab-panel tab-animate space-y-3">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-[#e6206b] to-[#ff7aa8]"></span>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#2d2a4a]">
+            Descripción del producto
+          </h2>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7 whitespace-pre-line pl-3.5">
+          {descripcionDetallada}
+        </p>
+      </div>
+
+      <!-- PANEL 2: ARCHIVOS -->
+      <div id="panel-archivos" class="tab-panel hidden tab-animate space-y-5">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-[#e6206b] to-[#ff7aa8]"></span>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#2d2a4a]">
+            ¿Qué incluye tu compra?
+          </h2>
+        </div>
+
+        <!-- Chips de formatos incluidos -->
+        <div class="flex flex-wrap items-center gap-2">
+          {formatosLista.map((fmt) => (
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-50 border border-pink-200/80 text-[#e6206b] text-xs font-extrabold uppercase tracking-wide">
+              <svg
+                class="w-3.5 h-3.5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+              </svg>
+              {fmt}
+            </span>
+          ))}
+        </div>
+
+        <!-- Tarjetas rápidas de compatibilidad -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-100 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-white border border-pink-100 text-[#e6206b] flex items-center justify-center shrink-0 shadow-xs">
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-[#2d2a4a]">
+                Recomendado en PC / Mac
+              </h3>
+              <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                Trabaja desde una computadora con Silhouette Studio, Cricut Design Space o
+                Illustrator.
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50/80 border border-slate-100 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-white border border-pink-100 text-[#e6206b] flex items-center justify-center shrink-0 shadow-xs">
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-[#2d2a4a]">100% Digital</h3>
+              <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                Descarga inmediata tras confirmar el pago. No incluye materiales físicos ni
+                programas.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: AYUDA -->
+      <div id="panel-ayuda" class="tab-panel hidden tab-animate space-y-5">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-6 rounded-full bg-gradient-to-b from-[#e6206b] to-[#ff7aa8]"></span>
+          <h2 class="text-base sm:text-lg font-extrabold text-[#2d2a4a]">
+            ¿Necesitas ayuda con el armado?
+          </h2>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-relaxed">
+          Este producto no incluye una clase de armado paso a paso.
+          {videoReferencia
+            ? ' Sin embargo, cuenta con un video de referencia visual que puede guiarte durante el proceso.'
+            : ' Puedes consultar nuestras redes sociales para ver referencias visuales de armado.'}
+        </p>
+
+        {videoReferencia && (
+          <a
+            href={videoReferencia}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50/60 to-white border border-pink-200/80 hover:border-[#e6206b] hover:shadow-md hover:shadow-pink-100/70 transition-all duration-300"
+          >
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-linear-to-br from-[#e6206b] to-[#ff4b8b] text-white flex items-center justify-center shadow-md shadow-pink-200 group-hover:scale-105 transition-transform shrink-0">
+                <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5.14v14l11-7-11-7z" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-extrabold text-[#2d2a4a] group-hover:text-[#e6206b] transition-colors">
+                  ¿Quieres ver cómo se elabora?
+                </p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Mira el video orientativo de referencia visual para el armado.
+                </p>
+              </div>
+            </div>
+
+            <span class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-pink-200 text-[#e6206b] text-xs font-extrabold group-hover:bg-[#e6206b] group-hover:text-white group-hover:border-[#e6206b] transition-colors shrink-0">
+              Ver video
+              <svg
+                class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                />
+              </svg>
+            </span>
+          </a>
+        )}
+      </div>
+
+      <!-- BLOQUE COMÚN: IMPORTANTE ANTES DE COMPRAR -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200/70 flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+          <svg
+            class="w-4.5 h-4.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+            />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-xs sm:text-sm font-extrabold text-amber-900 mb-1">
+            Importante antes de comprar
+          </h3>
+          <p class="text-xs sm:text-sm text-amber-800/80 leading-relaxed whitespace-pre-line">
+            {textoImportante}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  @keyframes tabFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .tab-animate {
+    animation: tabFadeIn 0.25s ease-out;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tabBtns = document.querySelectorAll('.tab-btn') as NodeListOf<HTMLButtonElement>;
+    const tabPanels = document.querySelectorAll('.tab-panel') as NodeListOf<HTMLElement>;
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        if (!target) return;
+
+        tabBtns.forEach((b) => {
+          const isActive = b.dataset.tab === target;
+          b.setAttribute('aria-selected', String(isActive));
+
+          if (isActive) {
+            b.classList.add('text-[#e6206b]', 'bg-white', 'shadow-sm', 'font-extrabold');
+            b.classList.remove('text-gray-500', 'font-bold');
+          } else {
+            b.classList.remove('text-[#e6206b]', 'bg-white', 'shadow-sm', 'font-extrabold');
+            b.classList.add('text-gray-500', 'font-bold');
+          }
+        });
+
+        tabPanels.forEach((panel) => {
+          const isMatch = panel.id === `panel-${target}`;
+          panel.classList.toggle('hidden', !isMatch);
+        });
+      });
+    });
+  });
+</script>

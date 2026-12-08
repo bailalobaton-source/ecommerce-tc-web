@@ -1,0 +1,372 @@
+---
+// src/components/producto/InfoProducto.astro
+import { API_URL_UPLOADS } from '../../../api';
+import type { ProductoBD } from '../../utils/apiProductos';
+import EfectoHover from '../ui/EfectoHover';
+import EfectoAgregar from '../ui/EfectoAgregar';
+
+interface Props {
+  producto: ProductoBD;
+  formatoNombre?: string;
+}
+
+const { producto, formatoNombre } = Astro.props;
+
+const precioSolesNum = producto.precio_soles ? Number(producto.precio_soles) : 0;
+const precioDolaresNum = producto.precio_dolares ? Number(producto.precio_dolares) : null;
+
+const precioSoles = precioSolesNum.toFixed(2);
+const precioDolares = precioDolaresNum ? precioDolaresNum.toFixed(2) : null;
+
+const tagsFormato = formatoNombre
+  ? formatoNombre
+      .split(/[\/,]/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+  : [];
+
+const toSlug = (texto: string) =>
+  texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
+// Datos seguros que se guardarán en el carrito (nunca incluye archivo_digital_drive)
+const itemCarrito = {
+  id: producto.id,
+  nombre: producto.nombre_producto,
+  imagen: `${API_URL_UPLOADS}/${producto.imagen_principal}`,
+  precioSoles: precioSolesNum,
+  precioDolares: precioDolaresNum,
+  formato: formatoNombre || 'DIGITAL',
+  slug: `/producto/${toSlug(producto.nombre_producto)}-${producto.id}`,
+};
+---
+
+<div class="w-full h-full flex flex-col font-['Quicksand'] bg-white rounded-3xl border border-pink-100/80 shadow-[0_8px_30px_rgba(230,32,107,0.04)] p-5 sm:p-7">
+  <!-- Badges superiores -->
+  <div class="flex flex-wrap items-center gap-2 mb-3">
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 border border-pink-200/70 text-[#e6206b] text-[11px] font-extrabold tracking-wide">
+      <svg
+        class="w-3.5 h-3.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.3"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+        />
+      </svg>
+      Archivo digital
+    </span>
+
+    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-700 text-[11px] font-bold">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+      Descarga inmediata
+    </span>
+  </div>
+
+  <!-- Título -->
+  <h1 class="text-2xl sm:text-3xl font-extrabold text-[#2d2a4a] leading-snug tracking-tight">
+    {producto.nombre_producto}
+  </h1>
+
+  <!-- Bloque de Precio -->
+  <div class="mt-4 pb-4 border-b border-pink-100/70 flex flex-wrap items-center gap-3">
+    <span class="text-3xl sm:text-4xl font-extrabold text-[#e6206b] tracking-tight">
+      S/ {precioSoles}
+    </span>
+    {precioDolares && (
+      <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-extrabold">
+        $ {precioDolares} USD
+      </span>
+    )}
+  </div>
+
+  <!-- Descripción corta -->
+  <p class="text-sm text-gray-600 leading-relaxed mt-4">{producto.descripcion_corta}</p>
+
+  <!-- Formatos incluidos -->
+  {tagsFormato.length > 0 && (
+    <div class="mt-4">
+      <p class="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-2">
+        Formatos incluidos
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        {tagsFormato.map((tag) => (
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-pink-50/70 border border-pink-200/70 text-[#2d2a4a] text-xs font-extrabold uppercase tracking-wide">
+            <svg
+              class="w-3.5 h-3.5 text-[#e6206b]"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+            </svg>
+            {tag}
+          </span>
+        ))}
+      </div>
+    </div>
+  )}
+
+  <!-- Botones de acción principales -->
+  <div class="mt-6 space-y-3">
+    <!-- Botón Carrito -->
+    <button
+      type="button"
+      id="btn-add-carrito"
+      data-item={JSON.stringify(itemCarrito)}
+      class="btn-carrito-anim group relative w-full py-3.5 px-6 rounded-2xl bg-linear-to-r from-[#e6206b] via-[#ff4b8b] to-[#e6206b] bg-size-[200%_auto] hover:bg-right hover:-translate-y-1 hover:shadow-[0_14px_30px_-6px_rgba(230,32,107,0.6)] active:translate-y-0 active:scale-[0.98] text-white font-extrabold text-sm shadow-md shadow-pink-200/70 transition-all duration-300 flex items-center justify-center gap-2.5 cursor-pointer"
+    >
+      <EfectoHover tipo="estrellas" conDestello roundedClass="rounded-2xl" />
+      <EfectoAgregar id="efecto-agregar-carrito" />
+
+      <svg
+        class="icon-carrito relative z-10 w-5 h-5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.2"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
+        />
+      </svg>
+      <span id="txt-add-carrito" class="relative z-10 tracking-wide">
+        Añadir al carrito
+      </span>
+    </button>
+
+    <!-- Botón Favoritos -->
+    <button
+      type="button"
+      id="btn-toggle-favorito"
+      data-producto-id={producto.id}
+      aria-pressed="false"
+      class="btn-fav-anim group relative w-full py-3 px-6 rounded-2xl bg-white border-2 border-pink-200 hover:border-[#e6206b] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-8px_rgba(230,32,107,0.35)] active:translate-y-0 active:scale-[0.98] text-[#e6206b] font-extrabold text-sm transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+    >
+      <!-- Fondo rosa fluido contenido dentro del borde redondeado -->
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 overflow-hidden rounded-[14px]"
+      >
+        <span class="block w-full h-full -translate-x-full group-hover:translate-x-0 bg-linear-to-r from-pink-50 via-rose-50 to-pink-100/80 transition-transform duration-350 ease-out"></span>
+      </span>
+
+      <EfectoHover tipo="corazones" />
+
+      <svg
+        id="icon-favorito"
+        class="icon-fav relative z-10 w-4.5 h-4.5 transition-transform duration-200"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        stroke-width="2.2"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+        />
+      </svg>
+      <span id="txt-favorito" class="relative z-10">
+        Agregar a favoritos
+      </span>
+    </button>
+  </div>
+
+  <!-- Caja de beneficios -->
+  <div class="mt-6 p-4 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-2.5">
+    <div class="flex items-center gap-3 text-xs font-bold text-gray-600">
+      <span class="w-7 h-7 rounded-xl bg-white border border-pink-100 text-[#e6206b] flex items-center justify-center shrink-0 shadow-2xs">
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+          />
+        </svg>
+      </span>
+      <span>Descarga inmediata al confirmar tu pago</span>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs font-bold text-gray-600">
+      <span class="w-7 h-7 rounded-xl bg-white border border-pink-100 text-[#e6206b] flex items-center justify-center shrink-0 shadow-2xs">
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
+        </svg>
+      </span>
+      <span>30 días de acceso para descargar tus archivos</span>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs font-bold text-gray-600">
+      <span class="w-7 h-7 rounded-xl bg-white border border-pink-100 text-[#e6206b] flex items-center justify-center shrink-0 shadow-2xs">
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
+        </svg>
+      </span>
+      <span>Listos para cortar o imprimir (guarda una copia en tu dispositivo)</span>
+    </div>
+  </div>
+
+  <!-- Nota final -->
+  <p class="text-[11px] text-gray-400 text-center mt-auto pt-4 font-semibold">
+    Producto 100% digital. No se envía ningún artículo físico.
+  </p>
+</div>
+
+<style>
+  .btn-carrito-anim:hover .icon-carrito {
+    animation: cartBounce 0.55s ease-in-out;
+  }
+
+  .btn-fav-anim:hover .icon-fav {
+    animation: heartBeat 0.75s ease-in-out infinite;
+  }
+
+  @keyframes cartBounce {
+    0% {
+      transform: translateX(0) rotate(0deg) scale(1);
+    }
+    30% {
+      transform: translateX(-3px) rotate(-10deg) scale(1.12);
+    }
+    65% {
+      transform: translateX(4px) rotate(6deg) scale(1.12);
+    }
+    100% {
+      transform: translateX(0) rotate(0deg) scale(1);
+    }
+  }
+
+  @keyframes heartBeat {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.26);
+    }
+    45% {
+      transform: scale(0.95);
+    }
+    70% {
+      transform: scale(1.18);
+    }
+  }
+</style>
+
+<script>
+  import {
+    $cartItems,
+    abrirCarrito,
+    agregarAlCarrito,
+    type CartItem,
+  } from '../../stores/cartStore';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Lógica del Carrito con Nano Stores
+    const btnCarrito = document.getElementById('btn-add-carrito') as HTMLButtonElement | null;
+    const txtCarrito = document.getElementById('txt-add-carrito');
+    const efectoAgregar = document.getElementById('efecto-agregar-carrito');
+
+    if (btnCarrito && btnCarrito.dataset.item) {
+      const item: CartItem = JSON.parse(btnCarrito.dataset.item);
+
+      const actualizarEstadoBoton = (items: readonly CartItem[]) => {
+        const enCarrito = items.some((p) => p.id === item.id);
+        if (enCarrito) {
+          if (txtCarrito) txtCarrito.textContent = 'Ya está en tu carrito · Ver';
+          btnCarrito.classList.add('from-emerald-500', 'via-emerald-500', 'to-teal-500');
+          btnCarrito.classList.remove('from-[#e6206b]', 'via-[#ff4b8b]', 'to-[#e6206b]');
+        } else {
+          if (txtCarrito) txtCarrito.textContent = 'Añadir al carrito';
+          btnCarrito.classList.remove('from-emerald-500', 'via-emerald-500', 'to-teal-500');
+          btnCarrito.classList.add('from-[#e6206b]', 'via-[#ff4b8b]', 'to-[#e6206b]');
+        }
+      };
+
+      $cartItems.subscribe(actualizarEstadoBoton);
+
+      btnCarrito.addEventListener('click', () => {
+        const agregadoNuevo = agregarAlCarrito(item);
+
+        if (agregadoNuevo && efectoAgregar) {
+          // Reinicia la animación por si el usuario lo quita y lo vuelve a agregar
+          efectoAgregar.classList.remove('activo');
+          void efectoAgregar.offsetWidth;
+          efectoAgregar.classList.add('activo');
+
+          setTimeout(() => {
+            efectoAgregar.classList.remove('activo');
+          }, 750);
+
+          // Breve pausa para que se aprecien las partículas antes de abrir el Drawer
+          setTimeout(() => {
+            abrirCarrito();
+          }, 350);
+        } else {
+          abrirCarrito();
+        }
+      });
+    }
+
+    // 2. Lógica de Favoritos
+    const btnFav = document.getElementById('btn-toggle-favorito') as HTMLButtonElement | null;
+    const iconFav = document.getElementById('icon-favorito');
+    const txtFav = document.getElementById('txt-favorito');
+
+    btnFav?.addEventListener('click', () => {
+      const activo = btnFav.getAttribute('aria-pressed') === 'true';
+      const nuevoEstado = !activo;
+      btnFav.setAttribute('aria-pressed', String(nuevoEstado));
+
+      if (nuevoEstado) {
+        iconFav?.setAttribute('fill', 'currentColor');
+        iconFav?.classList.add('scale-115');
+        btnFav.classList.add('bg-pink-50', 'border-[#e6206b]');
+        if (txtFav) txtFav.textContent = 'En tus favoritos';
+      } else {
+        iconFav?.setAttribute('fill', 'none');
+        iconFav?.classList.remove('scale-115');
+        btnFav.classList.remove('bg-pink-50', 'border-[#e6206b]');
+        if (txtFav) txtFav.textContent = 'Agregar a favoritos';
+      }
+    });
+  });
+</script>

@@ -1,0 +1,188 @@
+---
+// src/pages/categorias/[slug].astro
+import CardProducto from '../../components/CardProducto.astro';
+import Paginacion from '../../components/tematicas/Paginacion.astro';
+import SidebarFiltros from '../../components/tematicas/SidebarFiltros.astro';
+import TopBarResultados from '../../components/tematicas/TopBarResultados.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getCategorias, getFormatos } from '../../utils/apiCategoriaFormatos';
+import { getProductosGlobales } from '../../utils/apiProductos';
+
+export async function getStaticPaths() {
+  const categoriasBD = await getCategorias();
+
+  return categoriasBD.map((categoria) => {
+    const slug = categoria.nombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    return {
+      params: { slug },
+      props: { categoria, categoriasBD },
+    };
+  });
+}
+
+const { categoria, categoriasBD } = Astro.props;
+
+// Cargamos formatos y productos reales en paralelo
+const [formatosBD, todosLosProductos] = await Promise.all([getFormatos(), getProductosGlobales()]);
+
+// Filtramos los productos de esta categoría y los mapeamos para la Card
+const productosBD = todosLosProductos.filter(
+  (p) => Number(p.categoria_id) === Number(categoria.id)
+);
+---
+
+<Layout title={`Categoría: ${categoria.nombre} | Tu Tienda`}>
+  <main class="w-full bg-[#fcfcfc] min-h-screen pt-4 pb-16">
+    <div class="max-w-350 mx-auto px-4 sm:px-6 md:px-8">
+      <TopBarResultados
+        tematicaNombre={categoria.nombre}
+        totalProductos={productosBD.length}
+        tipo="categoria"
+      />
+
+      <div class="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
+        <SidebarFiltros categorias={categoriasBD} formatos={formatosBD} />
+
+        <section class="flex-1 w-full">
+          <div
+            id="grid-productos"
+            class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 transition-all relative"
+          >
+            {productosBD.map((prod) => (
+              <div
+                class="producto-item transition-all duration-300 origin-center"
+                data-formato={prod.formato_id}
+                data-precio={prod.precio_soles}
+                data-id={prod.id}
+              >
+                <CardProducto producto={prod} />
+              </div>
+            ))}
+          </div>
+
+          <div
+            id="estado-vacio"
+            class={`${productosBD.length === 0 ? 'flex' : 'hidden'} flex-col items-center justify-center py-20 text-center`}
+          >
+            <svg
+              class="w-16 h-16 text-gray-300 mb-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <h3 class="text-xl font-bold text-gray-700 font-['Quicksand'] mb-2">
+              {productosBD.length === 0
+                ? `Aún no hay productos en ${categoria.nombre}`
+                : 'No hay productos que coincidan'}
+            </h3>
+            <p class="text-sm text-gray-500 font-['Quicksand']">
+              {productosBD.length === 0
+                ? 'Pronto agregaremos nuevos diseños digitales en esta categoría.'
+                : 'Intenta quitar algunos filtros para ver más resultados.'}
+            </p>
+          </div>
+
+          {productosBD.length > 0 && <Paginacion />}
+        </section>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll(
+      '.filter-checkbox'
+    ) as NodeListOf<HTMLInputElement>;
+    const gridContainer = document.getElementById('grid-productos');
+    const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+    const contador = document.getElementById('contador-actual');
+    const estadoVacio = document.getElementById('estado-vacio');
+    const paginacion = document.getElementById('paginacion-container');
+
+    let productosArray = Array.from(document.querySelectorAll('.producto-item')) as HTMLElement[];
+
+    window.addEventListener('sort-products', (e: Event) => {
+      const sortType = (e as CustomEvent).detail.sort;
+
+      productosArray.sort((a, b) => {
+        const priceA = parseFloat(a.dataset.precio || '0');
+        const priceB = parseFloat(b.dataset.precio || '0');
+        const idA = parseInt(a.dataset.id || '0');
+        const idB = parseInt(b.dataset.id || '0');
+
+        switch (sortType) {
+          case 'price-asc':
+            return priceA - priceB;
+          case 'price-desc':
+            return priceB - priceA;
+          case 'popular':
+            return idA - idB;
+          case 'recent':
+            return idB - idA;
+          default:
+            return 0;
+        }
+      });
+
+      if (gridContainer) {
+        gridContainer.innerHTML = '';
+        const fragment = document.createDocumentFragment();
+        productosArray.forEach((prod) => fragment.appendChild(prod));
+        gridContainer.appendChild(fragment);
+      }
+    });
+
+    const aplicarFiltros = () => {
+      const formatosSeleccionados = Array.from(checkboxes)
+        .filter((cb) => cb.checked && cb.dataset.group === 'formato')
+        .map((cb) => cb.value);
+
+      if (btnLimpiar) {
+        btnLimpiar.classList.toggle('hidden', formatosSeleccionados.length === 0);
+        btnLimpiar.classList.toggle('flex', formatosSeleccionados.length > 0);
+      }
+
+      let countVisibles = 0;
+
+      productosArray.forEach((prod) => {
+        const fmt = prod.dataset.formato || '';
+        const pasaFormato =
+          formatosSeleccionados.length === 0 || formatosSeleccionados.includes(fmt);
+
+        if (pasaFormato) {
+          prod.style.display = 'block';
+          countVisibles++;
+        } else {
+          prod.style.display = 'none';
+        }
+      });
+
+      if (contador) contador.textContent = countVisibles.toString();
+
+      estadoVacio?.classList.toggle('hidden', countVisibles > 0);
+      estadoVacio?.classList.toggle('flex', countVisibles === 0);
+      paginacion?.classList.toggle('hidden', countVisibles === 0);
+    };
+
+    checkboxes.forEach((cb) => cb.addEventListener('change', aplicarFiltros));
+
+    btnLimpiar?.addEventListener('click', () => {
+      checkboxes.forEach((cb) => (cb.checked = false));
+      aplicarFiltros();
+    });
+  });
+</script>

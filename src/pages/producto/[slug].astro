@@ -1,0 +1,134 @@
+---
+// src/pages/producto/[slug].astro
+import { API_URL_UPLOADS } from '../../../api';
+import BreadcrumbProducto from '../../components/producto/BreadcrumbProducto.astro';
+import GaleriaProducto from '../../components/producto/GaleriaProducto.astro';
+import InfoProducto from '../../components/producto/InfoProducto.astro';
+import ProductosRelacionados from '../../components/producto/ProductosRelacionados.astro';
+import TabsProducto from '../../components/producto/TabsProducto.astro';
+import Layout from '../../layouts/Layout.astro';
+import {
+  type Categoria,
+  type Formato,
+  getCategorias,
+  getFormatos,
+} from '../../utils/apiCategoriaFormatos';
+import { getProductosGlobales, type ProductoBD } from '../../utils/apiProductos';
+import { getTematicasGlobales, type Tematica } from '../../utils/apiTematicas';
+
+export async function getStaticPaths() {
+  const [productosBD, categoriasBD, formatosBD, tematicasBD] = await Promise.all([
+    getProductosGlobales(),
+    getCategorias(),
+    getFormatos(),
+    getTematicasGlobales(),
+  ]);
+
+  const toSlug = (texto: string) =>
+    texto
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+  return productosBD.map((producto) => ({
+    params: { slug: `${toSlug(producto.nombre_producto)}-${producto.id}` },
+    props: {
+      producto,
+      todosLosProductos: productosBD,
+      categoriasBD,
+      formatosBD,
+      tematicasBD,
+    },
+  }));
+}
+
+const { producto, todosLosProductos, categoriasBD, formatosBD, tematicasBD } = Astro.props;
+
+const toSlug = (texto: string) =>
+  texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+
+const categoria =
+  producto.categoria ||
+  categoriasBD.find((c: Categoria) => Number(c.id) === Number(producto.categoria_id));
+const formato =
+  producto.formato || formatosBD.find((f: Formato) => Number(f.id) === Number(producto.formato_id));
+const tematica =
+  producto.tematica ||
+  tematicasBD.find((t: Tematica) => Number(t.id) === Number(producto.tematica_id));
+
+const formatosMap = new Map<number, string>(
+  formatosBD.map((f: Formato) => [Number(f.id), f.nombre])
+);
+
+const imagenPrincipal = `${API_URL_UPLOADS}/${producto.imagen_principal}`;
+
+const imagenesSecundarias = (producto.imagenes_productos || [])
+  .map((img: any) => img.imagen_producto || img.url_banner)
+  .filter(Boolean)
+  .map((file: string) => `${API_URL_UPLOADS}/${file}`);
+
+const relacionados = [
+  ...todosLosProductos.filter(
+    (p: ProductoBD) =>
+      p.id !== producto.id && Number(p.tematica_id) === Number(producto.tematica_id)
+  ),
+  ...todosLosProductos.filter(
+    (p: ProductoBD) =>
+      p.id !== producto.id &&
+      Number(p.tematica_id) !== Number(producto.tematica_id) &&
+      Number(p.categoria_id) === Number(producto.categoria_id)
+  ),
+  ...todosLosProductos.filter(
+    (p: ProductoBD) =>
+      p.id !== producto.id &&
+      Number(p.tematica_id) !== Number(producto.tematica_id) &&
+      Number(p.categoria_id) !== Number(producto.categoria_id)
+  ),
+].slice(0, 8);
+
+const linkColeccion = tematica ? `/tematicas/${toSlug(tematica.nombre_tematica)}` : '/';
+---
+
+<Layout title={`${producto.nombre_producto} | Tu Tienda`}>
+  <main class="w-full bg-white min-h-screen pt-5 pb-16">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <BreadcrumbProducto categoria={categoria} formato={formato} tematica={tematica} />
+
+      <!-- 50% Galería (izquierda) / 50% Info del producto (derecha) -->
+      <section class="flex flex-col md:flex-row gap-8 lg:gap-12 items-stretch">
+        <div class="w-full md:w-1/2 min-w-0 flex">
+          <GaleriaProducto
+            imagenPrincipal={imagenPrincipal}
+            imagenesSecundarias={imagenesSecundarias}
+            nombre={producto.nombre_producto}
+            destacado={Boolean(producto.producto_destacado)}
+          />
+        </div>
+
+        <div class="w-full md:w-1/2 min-w-0 flex">
+          <InfoProducto producto={producto} formatoNombre={formato?.nombre} />
+        </div>
+      </section>
+
+      <TabsProducto
+        descripcionDetallada={producto.descripcion_detallada}
+        formatoNombre={formato?.nombre}
+        videoReferencia={producto.video_referencia}
+        importanteAntesComprar={producto.importante_antes_comprar}
+      />
+
+      <ProductosRelacionados
+        productos={relacionados}
+        formatosMap={formatosMap}
+        linkColeccion={linkColeccion}
+      />
+    </div>
+  </main>
+</Layout>

@@ -1,0 +1,62 @@
+---
+interface Props {
+  categoria?: { nombre: string };
+  formato?: { nombre: string };
+  tematica?: { nombre_tematica: string };
+}
+
+const { categoria, formato, tematica } = Astro.props;
+
+const toSlug = (texto: string) =>
+  texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+---
+
+<nav
+  aria-label="Breadcrumb"
+  class="flex flex-wrap items-center gap-1.5 text-xs text-gray-400 mb-6 font-['Quicksand']"
+>
+  <a href="/" class="hover:text-[#e6206b] transition-colors font-semibold">
+    Inicio
+  </a>
+
+  {categoria && (
+    <>
+      <span>/</span>
+      <a
+        href={`/categorias/${toSlug(categoria.nombre)}`}
+        class="hover:text-[#e6206b] transition-colors font-semibold"
+      >
+        {categoria.nombre}
+      </a>
+    </>
+  )}
+
+  {formato && (
+    <>
+      <span>/</span>
+      <a
+        href={`/formatos/${toSlug(formato.nombre)}`}
+        class="hover:text-[#e6206b] transition-colors font-semibold"
+      >
+        {formato.nombre}
+      </a>
+    </>
+  )}
+
+  {tematica && (
+    <>
+      <span>/</span>
+      <a
+        href={`/tematicas/${toSlug(tematica.nombre_tematica)}`}
+        class="text-gray-700 hover:text-[#e6206b] transition-colors font-bold"
+      >
+        {tematica.nombre_tematica}
+      </a>
+    </>
+  )}
+</nav>

@@ -1,11 +1,30 @@
 ---
-// src/components/astro/TopBarResultados.astro
+// src/components/tematicas/TopBarResultados.astro
 export interface Props {
   tematicaNombre: string;
   totalProductos: number;
+  tipo: 'tematica' | 'categoria' | 'formato';
 }
 
-const { tematicaNombre, totalProductos } = Astro.props;
+const { tematicaNombre, totalProductos, tipo = 'tematica' } = Astro.props;
+
+const configTipo = {
+  tematica: {
+    breadcrumbLabel: 'Temáticas',
+    breadcrumbHref: '/tematicas',
+    prefijo: 'Temática',
+  },
+  categoria: {
+    breadcrumbLabel: 'Categorías',
+    breadcrumbHref: '/categorias',
+    prefijo: 'Categoría',
+  },
+  formato: {
+    breadcrumbLabel: 'Formatos',
+    breadcrumbHref: '/formatos',
+    prefijo: 'Formato',
+  },
+}[tipo];
 ---
 
 <div class="w-full mb-6">
@@ -24,8 +43,8 @@ const { tematicaNombre, totalProductos } = Astro.props;
         <span class="mx-1 opacity-60">&gt;</span>
       </li>
       <li>
-        <a href="/tematicas" class="hover:text-[#ff4b8b] transition-colors">
-          Temáticas
+        <a href={configTipo.breadcrumbHref} class="hover:text-[#ff4b8b] transition-colors">
+          {configTipo.breadcrumbLabel}
         </a>
       </li>
       <li>
@@ -43,7 +62,7 @@ const { tematicaNombre, totalProductos } = Astro.props;
     <div class="w-full lg:w-auto">
       <div class="flex flex-wrap items-center gap-3 mb-1.5">
         <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold text-[#b31454] font-['Quicksand'] leading-tight">
-          Temática: {tematicaNombre}
+          {configTipo.prefijo}: {tematicaNombre}
         </h1>
 
         <!-- Botón Limpiar Filtros -->

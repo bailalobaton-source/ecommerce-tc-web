@@ -1,11 +1,14 @@
 ---
 // src/pages/tematicas/[slug].astro
+import { API_URL_UPLOADS } from '../../../api';
 import CardProducto from '../../components/CardProducto.astro';
 import Paginacion from '../../components/tematicas/Paginacion.astro';
 import SidebarFiltros from '../../components/tematicas/SidebarFiltros.astro';
 import TopBarResultados from '../../components/tematicas/TopBarResultados.astro';
 import Layout from '../../layouts/Layout.astro';
-import { getTematicasGlobales } from '../../utils/apiTematicas'; // Importamos la caché
+import { getCategorias, getFormatos } from '../../utils/apiCategoriaFormatos';
+import { getProductosGlobales } from '../../utils/apiProductos';
+import { getTematicasGlobales } from '../../utils/apiTematicas';
 
 // 1. GENERAMOS RUTAS ESTÁTICAS DESDE LA BASE DE DATOS
 export async function getStaticPaths() {
@@ -20,165 +23,57 @@ export async function getStaticPaths() {
 
     return {
       params: { slug },
-      props: { tematica }, // Pasamos el objeto Tematica completo como prop
+      props: { tematica },
     };
   });
 }
 
 const { tematica } = Astro.props;
 
-const categorias = [
-  { id: 'golosineros', label: 'Golosineros', count: 3 },
-  { id: 'toppers', label: 'Cake Toppers', count: 2 },
-  { id: 'cajas', label: 'Cajas y Empaques', count: 3 },
-];
+// 2. CARGAMOS CATEGORÍAS, FORMATOS Y PRODUCTOS EN PARALELO
+const [categoriasBD, formatosBD, todosLosProductos] = await Promise.all([
+  getCategorias(),
+  getFormatos(),
+  getProductosGlobales(),
+]);
 
-const formatos = [
-  { id: 'studio-svg', label: 'STUDIO / SVG', count: 6 },
-  { id: 'pdf', label: 'PDF', count: 2 },
-];
-
-const productosNavidad = [
-  {
-    id: 1,
-    categoriaId: 'cajas',
-    formatoId: 'studio-svg',
-    nombre: 'Caja Santa Claus',
-    formatos: 'STUDIO / SVG',
-    precio: '14.90',
-    badge: 'Nuevo',
-    badgeColor: 'bg-[#ff4b8b]',
-    imagen:
-      'https://images.unsplash.com/photo-1608889175250-c3b0c1667d3a?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 2,
-    categoriaId: 'golosineros',
-    formatoId: 'studio-svg',
-    nombre: 'Golosinero Reno',
-    formatos: 'STUDIO / SVG',
-    precio: '12.90',
-    badge: 'Bestseller',
-    badgeColor: 'bg-[#ff9f43]',
-    imagen:
-      'https://images.unsplash.com/photo-1512474932049-78ac69ede12c?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 3,
-    categoriaId: 'cajas',
-    formatoId: 'pdf',
-    nombre: 'Casa de Jengibre',
-    formatos: 'PDF',
-    precio: '16.90',
-    badge: 'Nuevo',
-    badgeColor: 'bg-[#ff4b8b]',
-    imagen:
-      'https://images.unsplash.com/photo-1607262807149-eba52bb16676?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 4,
-    categoriaId: 'golosineros',
-    formatoId: 'studio-svg',
-    nombre: 'Mochila Navideña',
-    formatos: 'STUDIO / SVG',
-    precio: '15.90',
-    badge: 'Bestseller',
-    badgeColor: 'bg-[#ff9f43]',
-    imagen:
-      'https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 5,
-    categoriaId: 'cajas',
-    formatoId: 'studio-svg',
-    nombre: 'Caja Cascanueces',
-    formatos: 'STUDIO / SVG',
-    precio: '14.90',
-    badge: 'Nuevo',
-    badgeColor: 'bg-[#ff4b8b]',
-    imagen:
-      'https://images.unsplash.com/photo-1543589077-47d81606c1bf?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 6,
-    categoriaId: 'toppers',
-    formatoId: 'studio-svg',
-    nombre: 'Topper Árbol Navideño',
-    formatos: 'STUDIO / SVG',
-    precio: '13.90',
-    badge: 'Bestseller',
-    badgeColor: 'bg-[#ff9f43]',
-    imagen:
-      'https://images.unsplash.com/photo-1576692155415-95f820a3cda8?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 7,
-    categoriaId: 'golosineros',
-    formatoId: 'pdf',
-    nombre: 'Caja Muñeco Nieve',
-    formatos: 'PDF',
-    precio: '12.90',
-    badge: 'Nuevo',
-    badgeColor: 'bg-[#ff4b8b]',
-    imagen:
-      'https://images.unsplash.com/photo-1543632230-0eb274640bc7?q=80&w=500&auto=format&fit=crop',
-  },
-  {
-    id: 8,
-    categoriaId: 'toppers',
-    formatoId: 'studio-svg',
-    nombre: 'Topper Mamá Noela',
-    formatos: 'STUDIO / SVG',
-    precio: '14.90',
-    badge: 'Nuevo',
-    badgeColor: 'bg-[#ff4b8b]',
-    imagen:
-      'https://images.unsplash.com/photo-1608889175250-c3b0c1667d3a?q=80&w=500&auto=format&fit=crop',
-  },
-];
+// 3. FILTRAMOS LOS PRODUCTOS DE ESTA TEMÁTICA Y LOS MAPEAMOS PARA LA CARD
+const productosBD = todosLosProductos.filter((p) => Number(p.tematica_id) === Number(tematica.id));
 ---
 
-<!-- Actualizamos el title para usar tematica.nombre_tematica -->
 <Layout title={`Temática: ${tematica.nombre_tematica} | Tu Tienda`}>
   <main class="w-full bg-[#fcfcfc] min-h-screen pt-4 pb-16">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8">
-      <!-- Pasamos el nombre real de la base de datos al TopBar -->
       <TopBarResultados
         tematicaNombre={tematica.nombre_tematica}
-        totalProductos={productosNavidad.length}
+        totalProductos={productosBD.length}
+        tipo="tematica"
       />
 
       <div class="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
-        <SidebarFiltros categorias={categorias} formatos={formatos} />
+        <SidebarFiltros categorias={categoriasBD} formatos={formatosBD} />
 
         <section class="flex-1 w-full">
           <div
             id="grid-productos"
             class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 transition-all relative"
           >
-            {productosNavidad.map((prod) => (
+            {productosBD.map((prod) => (
               <div
                 class="producto-item transition-all duration-300 origin-center"
-                data-categoria={prod.categoriaId}
-                data-formato={prod.formatoId}
-                data-precio={prod.precio}
+                data-categoria={prod.categoria_id}
+                data-formato={prod.formato_id}
+                data-precio={prod.precio_soles}
                 data-id={prod.id}
               >
-                <CardProducto
-                  nombre={prod.nombre}
-                  formatos={prod.formatos}
-                  precio={prod.precio}
-                  imagen={prod.imagen}
-                  badge={prod.badge}
-                  badgeColor={prod.badgeColor}
-                />
+                <CardProducto producto={prod} />
               </div>
             ))}
           </div>
 
           <div
             id="estado-vacio"
-            class="hidden flex-col items-center justify-center py-20 text-center"
+            class={`${productosBD.length === 0 ? 'flex' : 'hidden'} flex-col items-center justify-center py-20 text-center`}
           >
             <svg
               class="w-16 h-16 text-gray-300 mb-4"
@@ -194,14 +89,18 @@ const productosNavidad = [
               />
             </svg>
             <h3 class="text-xl font-bold text-gray-700 font-['Quicksand'] mb-2">
-              No hay productos que coincidan
+              {productosBD.length === 0
+                ? 'Aún no hay productos en esta temática'
+                : 'No hay productos que coincidan'}
             </h3>
             <p class="text-sm text-gray-500 font-['Quicksand']">
-              Intenta quitar algunos filtros para ver más resultados.
+              {productosBD.length === 0
+                ? 'Pronto agregaremos nuevos diseños digitales aquí.'
+                : 'Intenta quitar algunos filtros para ver más resultados.'}
             </p>
           </div>
 
-          <Paginacion />
+          {productosBD.length > 0 && <Paginacion />}
         </section>
       </div>
     </div>
@@ -210,7 +109,6 @@ const productosNavidad = [
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // Referencias para Filtros
     const checkboxes = document.querySelectorAll(
       '.filter-checkbox'
     ) as NodeListOf<HTMLInputElement>;
@@ -227,7 +125,6 @@ const productosNavidad = [
       const customEvent = e as CustomEvent;
       const sortType = customEvent.detail.sort;
 
-      // Ordenar el array de elementos HTML
       productosArray.sort((a, b) => {
         const priceA = parseFloat(a.dataset.precio || '0');
         const priceB = parseFloat(b.dataset.precio || '0');
@@ -267,7 +164,7 @@ const productosNavidad = [
         .map((cb) => cb.value);
 
       const checkboxTodos = document.querySelector('input[value="todos"]') as HTMLInputElement;
-      let filtrosActivos = categoriasSeleccionadas.length > 0 || formatosSeleccionados.length > 0;
+      const filtrosActivos = categoriasSeleccionadas.length > 0 || formatosSeleccionados.length > 0;
 
       if (checkboxTodos) checkboxTodos.checked = categoriasSeleccionadas.length === 0;
 

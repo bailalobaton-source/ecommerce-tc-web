@@ -1,0 +1,202 @@
+---
+// src/pages/formatos/[slug].astro
+import CardProducto from '../../components/CardProducto.astro';
+import Paginacion from '../../components/tematicas/Paginacion.astro';
+import SidebarFiltros from '../../components/tematicas/SidebarFiltros.astro';
+import TopBarResultados from '../../components/tematicas/TopBarResultados.astro';
+import Layout from '../../layouts/Layout.astro';
+import { getCategorias, getFormatos } from '../../utils/apiCategoriaFormatos';
+import { API_URL_UPLOADS } from '../../../api';
+import { getProductosGlobales } from '../../utils/apiProductos';
+
+export async function getStaticPaths() {
+  const formatosBD = await getFormatos();
+
+  return formatosBD.map((formato) => {
+    const slug = formato.nombre
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+
+    return {
+      params: { slug },
+      props: { formato, formatosBD },
+    };
+  });
+}
+
+const { formato, formatosBD } = Astro.props;
+
+// Cargamos categorías y productos reales en paralelo
+const [categoriasBD, todosLosProductos] = await Promise.all([
+  getCategorias(),
+  getProductosGlobales(),
+]);
+
+// Filtramos los productos de este formato y los mapeamos para la Card
+const productosBD = todosLosProductos.filter((p) => Number(p.formato_id) === Number(formato.id));
+---
+
+<Layout title={`Formato ${formato.nombre} | Tu Tienda`}>
+  <main class="w-full bg-[#fcfcfc] min-h-screen pt-4 pb-16">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-8">
+      <TopBarResultados
+        tematicaNombre={formato.nombre}
+        totalProductos={productosBD.length}
+        tipo="formato"
+      />
+
+      <div class="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
+        <SidebarFiltros categorias={categoriasBD} formatos={formatosBD} />
+
+        <section class="flex-1 w-full">
+          <div
+            id="grid-productos"
+            class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 transition-all relative"
+          >
+            {productosBD.map((prod) => (
+              <div
+                class="producto-item transition-all duration-300 origin-center"
+                data-categoria={prod.categoria_id}
+                data-precio={prod.precio_soles}
+                data-id={prod.id}
+              >
+                <CardProducto producto={prod} />
+              </div>
+            ))}
+          </div>
+
+          <div
+            id="estado-vacio"
+            class={`${productosBD.length === 0 ? 'flex' : 'hidden'} flex-col items-center justify-center py-20 px-4 text-center bg-white rounded-3xl border border-dashed border-pink-200 mt-2`}
+          >
+            <div class="w-16 h-16 rounded-full bg-pink-50 flex items-center justify-center text-[#ff4b8b] mb-4">
+              <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.8"
+                  d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+                />
+              </svg>
+            </div>
+            <h3 class="text-lg font-extrabold text-gray-800 font-['Quicksand'] mb-1">
+              {productosBD.length === 0
+                ? `Aún no hay productos en ${formato.nombre}`
+                : 'No hay productos con esos filtros'}
+            </h3>
+            <p class="text-sm text-gray-500 font-['Quicksand'] max-w-sm">
+              {productosBD.length === 0
+                ? 'Pronto agregaremos nuevos diseños digitales en este formato.'
+                : `Prueba desmarcando algunas categorías para ver todos los diseños disponibles en ${formato.nombre}.`}
+            </p>
+          </div>
+
+          {productosBD.length > 0 && <Paginacion />}
+        </section>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const checkboxes = document.querySelectorAll(
+      '.filter-checkbox'
+    ) as NodeListOf<HTMLInputElement>;
+    const gridContainer = document.getElementById('grid-productos');
+    const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+    const contador = document.getElementById('contador-actual');
+    const estadoVacio = document.getElementById('estado-vacio');
+    const paginacion = document.getElementById('paginacion-container');
+
+    let productosArray = Array.from(document.querySelectorAll('.producto-item')) as HTMLElement[];
+
+    window.addEventListener('sort-products', (e: Event) => {
+      const sortType = (e as CustomEvent).detail.sort;
+
+      productosArray.sort((a, b) => {
+        const priceA = parseFloat(a.dataset.precio || '0');
+        const priceB = parseFloat(b.dataset.precio || '0');
+        const idA = parseInt(a.dataset.id || '0');
+        const idB = parseInt(b.dataset.id || '0');
+
+        switch (sortType) {
+          case 'price-asc':
+            return priceA - priceB;
+          case 'price-desc':
+            return priceB - priceA;
+          case 'popular':
+            return idA - idB;
+          case 'recent':
+            return idB - idA;
+          default:
+            return 0;
+        }
+      });
+
+      if (gridContainer) {
+        gridContainer.innerHTML = '';
+        const fragment = document.createDocumentFragment();
+        productosArray.forEach((prod) => fragment.appendChild(prod));
+        gridContainer.appendChild(fragment);
+      }
+    });
+
+    const aplicarFiltros = () => {
+      const categoriasSeleccionadas = Array.from(checkboxes)
+        .filter((cb) => cb.checked && cb.dataset.group === 'categoria' && cb.value !== 'todos')
+        .map((cb) => cb.value);
+
+      const checkboxTodos = document.querySelector('input[value="todos"]') as HTMLInputElement;
+      if (checkboxTodos) checkboxTodos.checked = categoriasSeleccionadas.length === 0;
+
+      if (btnLimpiar) {
+        btnLimpiar.classList.toggle('hidden', categoriasSeleccionadas.length === 0);
+        btnLimpiar.classList.toggle('flex', categoriasSeleccionadas.length > 0);
+      }
+
+      let countVisibles = 0;
+
+      productosArray.forEach((prod) => {
+        const cat = prod.dataset.categoria || '';
+        const pasaCategoria =
+          categoriasSeleccionadas.length === 0 || categoriasSeleccionadas.includes(cat);
+
+        if (pasaCategoria) {
+          prod.style.display = 'block';
+          countVisibles++;
+        } else {
+          prod.style.display = 'none';
+        }
+      });
+
+      if (contador) contador.textContent = countVisibles.toString();
+
+      estadoVacio?.classList.toggle('hidden', countVisibles > 0);
+      estadoVacio?.classList.toggle('flex', countVisibles === 0);
+      paginacion?.classList.toggle('hidden', countVisibles === 0);
+    };
+
+    checkboxes.forEach((cb) => {
+      cb.addEventListener('change', (e) => {
+        const target = e.target as HTMLInputElement;
+        if (target.value === 'todos' && target.checked) {
+          checkboxes.forEach((box) => {
+            if (box.dataset.group === 'categoria' && box.value !== 'todos') box.checked = false;
+          });
+        }
+        aplicarFiltros();
+      });
+    });
+
+    btnLimpiar?.addEventListener('click', () => {
+      checkboxes.forEach((cb) => {
+        cb.checked = cb.value === 'todos';
+      });
+      aplicarFiltros();
+    });
+  });
+</script>

@@ -1,63 +1,106 @@
 ---
-// src/components/astro/CardProducto.astro
+// src/components/CardProducto.astro
+import { API_URL_UPLOADS } from '../../api';
+import type { ProductoBD } from '../utils/apiProductos';
+import EfectoHover from './ui/EfectoHover';
+import EfectoAgregar from './ui/EfectoAgregar';
 
 export interface Props {
-  nombre: string;
-  formatos: string;
-  precio: string;
-  imagen: string;
-  badge?: string; // Ej: 'Bestseller' o 'Nuevo'
-  badgeColor?: string; // Ej: 'bg-[#ff9f43]' (naranja) o 'bg-[#ff4b8b]' (rosa)
-  enlace?: string; // Link al detalle del producto
+  producto: ProductoBD;
+  formatoNombre?: string;
+  badge?: string;
+  badgeColor?: string;
 }
 
-const {
-  nombre,
-  formatos = 'STUDIO / SVG / PDF',
-  precio,
+const { producto, formatoNombre, badge, badgeColor = 'bg-[#ff4b8b]' } = Astro.props;
+
+const imagen = `${API_URL_UPLOADS}/${producto?.imagen_principal}`;
+const precioSolesNum = producto?.precio_soles ? Number(producto.precio_soles) : 0;
+const precioDolaresNum = producto?.precio_dolares ? Number(producto.precio_dolares) : null;
+const precioSoles = precioSolesNum.toFixed(2);
+const formatos = producto?.formato?.nombre || formatoNombre || 'DIGITAL';
+const destacado = Boolean(producto?.producto_destacado);
+
+const slug = producto?.nombre_producto
+  .toLowerCase()
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/(^-|-$)/g, '');
+
+const enlace = `/producto/${slug}-${producto?.id}`;
+
+// Datos seguros para el carrito (sin archivo_digital_drive)
+const itemCarrito = {
+  id: producto?.id,
+  nombre: producto?.nombre_producto,
   imagen,
-  badge,
-  badgeColor = 'bg-[#ff4b8b]',
-  enlace = '#',
-} = Astro.props;
+  precioSoles: precioSolesNum,
+  precioDolares: precioDolaresNum,
+  formato: formatos,
+  slug: enlace,
+};
 ---
 
-<article class="w-full bg-white rounded-3xl border border-gray-100 shadow-[0_4px_15px_-5px_rgba(255,75,139,0.1)] hover:shadow-[0_8px_25px_-5px_rgba(255,75,139,0.2)] hover:-translate-y-1 transition-all duration-300 p-2.5 flex flex-col group relative">
-  <!-- Contenedor de Imagen -->
-  <a
-    href={enlace}
-    class="relative block aspect-square rounded-[1.25rem] overflow-hidden bg-pink-50 mb-3"
-  >
-    <img
-      src={imagen}
-      alt={nombre}
-      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-      loading="lazy"
-    />
-
-    <!-- Etiqueta (Badge) opcional -->
-    {badge && (
-      <div
-        class={`absolute top-2 left-2 ${badgeColor} text-white text-[10px] font-extrabold font-['Quicksand'] px-2.5 py-0.5 rounded-full shadow-sm z-10 tracking-wide`}
-      >
-        {badge}
-      </div>
-    )}
-
-    <!-- Ícono Corazón (Favoritos) -->
-    <!-- Nota: Se usa object-element z-20 para que el clic en el corazón no te lleve al enlace del producto accidentalmente -->
-    <button
-      class="absolute top-2 right-2 bg-white/90 backdrop-blur-sm text-gray-500 hover:text-[#ff4b8b] p-1.5 rounded-full shadow-sm z-20 transition-colors focus:outline-none"
-      aria-label="Agregar a favoritos"
-      onclick="event.preventDefault(); /* Aquí irá tu lógica de favoritos */"
+<article class="group/card relative flex w-full flex-col rounded-3xl border border-gray-100 bg-white p-2.5 shadow-[0_4px_15px_-5px_rgba(255,75,139,0.1)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_25px_-5px_rgba(255,75,139,0.2)]">
+  <!-- Contenedor de Imagen + Botón Favoritos (fuera de overflow-hidden para que los corazones no se corten) -->
+  <div class="relative mb-3">
+    <a
+      href={enlace}
+      class="relative block aspect-square overflow-hidden rounded-[1.25rem] bg-pink-50"
     >
+      <img
+        src={imagen}
+        alt={producto?.nombre_producto}
+        class="h-full w-full object-cover transition-transform duration-500 group-hover/card:scale-105"
+        loading="lazy"
+      />
+
+      <!-- Etiqueta (Badge) opcional -->
+      {badge && (
+        <div
+          class={`absolute top-2 left-2 z-10 rounded-full px-2.5 py-0.5 font-['Quicksand'] text-[10px] font-extrabold tracking-wide text-white shadow-sm ${badgeColor}`}
+        >
+          {badge}
+        </div>
+      )}
+
+      <!-- Etiqueta Producto Destacado -->
+      {destacado && (
+        <div class="absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full border border-pink-200/60 bg-linear-to-r from-[#e6206b] to-[#ff4b8b] px-2.5 py-0.5 font-['Quicksand'] text-[10px] font-extrabold tracking-wide text-white shadow-sm">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-3 w-3"
+          >
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+          </svg>
+          Destacado
+        </div>
+      )}
+    </a>
+
+    <!-- Ícono Corazón (Favoritos) con EfectoHover de corazones -->
+    <button
+      type="button"
+      class="btn-card-fav group absolute top-2 right-2 z-20 cursor-pointer rounded-full border border-pink-100/80 bg-white/95 p-1.5 text-gray-500 shadow-sm backdrop-blur-sm transition-all duration-250 hover:scale-110 hover:border-pink-200 hover:bg-pink-50 hover:text-[#e6206b] hover:shadow-md active:scale-95 focus:outline-none"
+      aria-label="Agregar a favoritos"
+      aria-pressed="false"
+      data-producto-id={producto?.id}
+    >
+      <EfectoHover tipo="corazones" />
       <svg
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
         viewBox="0 0 24 24"
         stroke-width="2.5"
         stroke="currentColor"
-        class="w-4 h-4"
+        class="icon-card-fav relative z-10 h-4 w-4 transition-transform duration-200"
       >
         <path
           stroke-linecap="round"
@@ -66,40 +109,46 @@ const {
         />
       </svg>
     </button>
-  </a>
+  </div>
 
   <!-- Información del Producto -->
-  <div class="flex flex-col flex-1 px-1">
+  <div class="flex flex-1 flex-col px-1">
     <!-- Título -->
     <a
       href={enlace}
-      class="text-[#2d2a4a] font-extrabold font-['Quicksand'] text-sm leading-tight line-clamp-1 group-hover:text-[#ff4b8b] transition-colors mb-0.5"
+      class="mb-0.5 line-clamp-1 font-['Quicksand'] text-sm leading-tight font-extrabold text-[#2d2a4a] transition-colors group-hover/card:text-[#ff4b8b]"
     >
-      {nombre}
+      {producto?.nombre_producto}
     </a>
 
     <!-- Formatos -->
-    <p class="text-[9px] font-bold text-gray-400 font-['Quicksand'] tracking-wide mb-3 uppercase">
+    <p class="mb-3 font-['Quicksand'] text-[9px] font-bold tracking-wide text-gray-400 uppercase">
       {formatos}
     </p>
 
     <!-- Fila Inferior: Precio y Botón Carrito -->
-    <div class="flex items-center justify-between mt-auto">
-      <span class="text-[#e6206b] font-extrabold font-['Quicksand'] text-base">S/ {precio}</span>
+    <div class="mt-auto flex items-center justify-between">
+      <span class="font-['Quicksand'] text-base font-extrabold text-[#e6206b]">
+        S/ {precioSoles}
+      </span>
 
-      <!-- Botón Agregar al Carrito -->
+      <!-- Botón Agregar al Carrito con EfectoHover + EfectoAgregar -->
       <button
-        class="bg-[#ff4b8b] hover:bg-[#e6206b] text-white px-3 py-1.5 rounded-2xl shadow-md shadow-pink-200 hover:shadow-lg transition-all focus:outline-none active:scale-95 z-20"
+        type="button"
+        class="btn-card-carrito group relative z-20 cursor-pointer rounded-2xl bg-linear-to-r from-[#e6206b] via-[#ff4b8b] to-[#e6206b] bg-size-[200%_auto] px-3.5 py-1.5 text-white shadow-md shadow-pink-200 transition-all duration-300 hover:-translate-y-0.5 hover:bg-right hover:shadow-[0_10px_20px_-5px_rgba(230,32,107,0.55)] active:translate-y-0 active:scale-95 focus:outline-none"
         aria-label="Agregar al carrito"
-        onclick="/* Aquí irá tu lógica de carrito (Nano Stores / React) */"
+        data-item={JSON.stringify(itemCarrito)}
       >
+        <EfectoHover tipo="estrellas" conDestello roundedClass="rounded-2xl" />
+        <EfectoAgregar />
+
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
           stroke-width="2.5"
           stroke="currentColor"
-          class="w-4.5 h-4.5"
+          class="icon-card-carrito relative z-10 h-4.5 w-4.5"
         >
           <path
             stroke-linecap="round"
@@ -111,3 +160,124 @@ const {
     </div>
   </div>
 </article>
+
+<style>
+  .btn-card-carrito:hover .icon-card-carrito {
+    animation: cardCartBounce 0.55s ease-in-out;
+  }
+
+  .btn-card-fav:hover .icon-card-fav {
+    animation: cardHeartBeat 0.75s ease-in-out infinite;
+  }
+
+  @keyframes cardCartBounce {
+    0% {
+      transform: translateX(0) rotate(0deg) scale(1);
+    }
+    30% {
+      transform: translateX(-2px) rotate(-10deg) scale(1.12);
+    }
+    65% {
+      transform: translateX(3px) rotate(6deg) scale(1.12);
+    }
+    100% {
+      transform: translateX(0) rotate(0deg) scale(1);
+    }
+  }
+
+  @keyframes cardHeartBeat {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.25);
+    }
+    45% {
+      transform: scale(0.95);
+    }
+    70% {
+      transform: scale(1.18);
+    }
+  }
+</style>
+
+<script>
+  import { $cartItems, abrirCarrito, agregarAlCarrito, type CartItem } from '../stores/cartStore';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Botones de Carrito en todas las tarjetas
+    const cartButtons = document.querySelectorAll(
+      '.btn-card-carrito'
+    ) as NodeListOf<HTMLButtonElement>;
+
+    const actualizarBotonesCarrito = (items: readonly CartItem[]) => {
+      cartButtons.forEach((btn) => {
+        if (!btn.dataset.item) return;
+        const item: CartItem = JSON.parse(btn.dataset.item);
+        const enCarrito = items.some((p) => p.id === item.id);
+
+        if (enCarrito) {
+          btn.classList.add('from-emerald-500', 'via-emerald-500', 'to-teal-500');
+          btn.classList.remove('from-[#e6206b]', 'via-[#ff4b8b]', 'to-[#e6206b]');
+          btn.setAttribute('aria-label', 'Ver en el carrito');
+        } else {
+          btn.classList.remove('from-emerald-500', 'via-emerald-500', 'to-teal-500');
+          btn.classList.add('from-[#e6206b]', 'via-[#ff4b8b]', 'to-[#e6206b]');
+          btn.setAttribute('aria-label', 'Agregar al carrito');
+        }
+      });
+    };
+
+    $cartItems.subscribe(actualizarBotonesCarrito);
+
+    cartButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!btn.dataset.item) return;
+        const item: CartItem = JSON.parse(btn.dataset.item);
+        const agregadoNuevo = agregarAlCarrito(item);
+        const efectoAgregar = btn.querySelector('.efecto-agregar-wrap') as HTMLElement | null;
+
+        if (agregadoNuevo && efectoAgregar) {
+          efectoAgregar.classList.remove('activo');
+          void efectoAgregar.offsetWidth;
+          efectoAgregar.classList.add('activo');
+
+          setTimeout(() => {
+            efectoAgregar.classList.remove('activo');
+          }, 750);
+
+          setTimeout(() => {
+            abrirCarrito();
+          }, 350);
+        } else {
+          abrirCarrito();
+        }
+      });
+    });
+
+    // 2. Botones de Favoritos en todas las tarjetas
+    const favButtons = document.querySelectorAll('.btn-card-fav') as NodeListOf<HTMLButtonElement>;
+
+    favButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const activo = btn.getAttribute('aria-pressed') === 'true';
+        const nuevoEstado = !activo;
+        const icon = btn.querySelector('.icon-card-fav');
+
+        btn.setAttribute('aria-pressed', String(nuevoEstado));
+
+        if (nuevoEstado) {
+          icon?.setAttribute('fill', 'currentColor');
+          btn.classList.add('text-[#e6206b]', 'bg-pink-50', 'border-pink-200');
+          btn.classList.remove('text-gray-500');
+        } else {
+          icon?.setAttribute('fill', 'none');
+          btn.classList.remove('text-[#e6206b]', 'bg-pink-50', 'border-pink-200');
+          btn.classList.add('text-gray-500');
+        }
+      });
+    });
+  });
+</script>

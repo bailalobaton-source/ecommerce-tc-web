@@ -1,0 +1,29 @@
+---
+import type { ProductoBD } from '../../utils/apiProductos';
+import CardProducto from '../CardProducto.astro';
+
+interface Props {
+  productos: ProductoBD[];
+  formatosMap: Map<number, string>;
+  linkColeccion: string;
+}
+
+const { productos, formatosMap, linkColeccion } = Astro.props;
+---
+
+{productos.length > 0 && (
+  <section class="mt-10 pt-8 border-t border-gray-100 font-['Quicksand']">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-lg sm:text-xl font-extrabold text-[#2d2a4a]">También te puede gustar</h2>
+      <a href={linkColeccion} class="text-xs font-extrabold text-[#e6206b] hover:underline">
+        Ver más de esta colección &rarr;
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+      {productos.map((prod) => (
+        <CardProducto producto={prod} formatoNombre={formatosMap.get(Number(prod.formato_id))} />
+      ))}
+    </div>
+  </section>
+)}
