@@ -1,0 +1,23 @@
+---
+// src/pages/login/index.astro
+import Layout from '../../layouts/Layout.astro';
+import LoginForm from '../../components/auth/LoginForm';
+---
+
+<Layout title="Iniciar Sesión | Team Crafter">
+  <main class="relative flex min-h-[78vh] items-center justify-center overflow-hidden bg-linear-to-b from-pink-50/50 via-white to-slate-50/60 px-4 py-10 sm:py-14">
+    <!-- Destellos suaves de fondo -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-pink-200/35 blur-3xl"
+    ></div>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-rose-200/30 blur-3xl"
+    ></div>
+
+    <div class="relative z-10 w-full max-w-md">
+      <LoginForm client:load />
+    </div>
+  </main>
+</Layout>

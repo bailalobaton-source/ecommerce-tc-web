@@ -1,0 +1,138 @@
+---
+// src/components/auth/EmailVerificationGate.astro
+interface Props {
+  requireLogin?: boolean;
+}
+
+const { requireLogin = true } = Astro.props;
+---
+
+<div data-verification-gate data-require-login={requireLogin ? 'true' : 'false'}>
+  <!-- Loader temporal mientras valida la sesión -->
+  <div
+    data-gate-loader
+    class="flex min-h-[55vh] items-center justify-center px-4 font-['Quicksand']"
+  >
+    <div class="flex flex-col items-center gap-3 text-center">
+      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-50 text-[#e6206b]">
+        <svg class="h-6 w-6 animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle
+            class="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            stroke-width="4"
+          ></circle>
+          <path
+            class="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+          ></path>
+        </svg>
+      </div>
+      <p class="text-xs font-extrabold text-gray-400">Verificando tu cuenta...</p>
+    </div>
+  </div>
+
+  <!-- Contenido protegido (se muestra solo cuando corresponde) -->
+  <div data-gate-content class="hidden">
+    <slot />
+  </div>
+</div>
+
+<script>
+  import { API_URL } from '../../../api';
+  import {
+    $authSession,
+    actualizarUsuarioSesion,
+    cerrarSesionUsuario,
+    type AuthSession,
+  } from '../../stores/authStore';
+
+  const gate = document.querySelector<HTMLElement>('[data-verification-gate]');
+  const loader = gate?.querySelector<HTMLElement>('[data-gate-loader]');
+  const content = gate?.querySelector<HTMLElement>('[data-gate-content]');
+
+  if (gate && loader && content) {
+    const requireLogin = gate.dataset.requireLogin !== 'false';
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    let checkingForToken: string | null = null;
+
+    const mostrarContenido = () => {
+      loader.classList.add('hidden');
+      content.classList.remove('hidden');
+    };
+
+    const ocultarContenido = () => {
+      content.classList.add('hidden');
+      loader.classList.remove('hidden');
+    };
+
+    const redirigirAValidacion = () => {
+      window.location.replace(`/verificar-correo?redirect=${encodeURIComponent(currentPath)}`);
+    };
+
+    const redirigirALogin = () => {
+      window.location.replace(`/login?redirect=${encodeURIComponent(currentPath)}`);
+    };
+
+    const evaluarSesion = async (session: AuthSession | null) => {
+      if (!session) {
+        checkingForToken = null;
+        if (requireLogin) {
+          ocultarContenido();
+          redirigirALogin();
+        } else {
+          mostrarContenido();
+        }
+        return;
+      }
+
+      if (session.user?.emailVerified === true) {
+        checkingForToken = null;
+        mostrarContenido();
+        return;
+      }
+
+      ocultarContenido();
+
+      if (checkingForToken === session.token) return;
+      checkingForToken = session.token;
+
+      try {
+        const res = await fetch(`${API_URL}/users/estado-verificacion`, {
+          headers: { Authorization: `Bearer ${session.token}` },
+        });
+
+        if (res.status === 401) {
+          cerrarSesionUsuario();
+          redirigirALogin();
+          return;
+        }
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user?.emailVerified === true) {
+            actualizarUsuarioSesion({
+              emailVerified: true,
+              status: data.user.status,
+              nombre: data.user.nombre,
+              apellidos: data.user.apellidos,
+              telefono: data.user.telefono ?? '',
+            });
+            return;
+          }
+        }
+      } catch {
+        // Si falla la comprobación, redirigimos por seguridad a la pantalla de verificación
+      }
+
+      redirigirAValidacion();
+    };
+
+    $authSession.subscribe((session) => {
+      void evaluarSesion(session);
+    });
+  }
+</script>
